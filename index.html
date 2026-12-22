@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pocock, Tan e Superpowers</title>
+<meta name="claude:search" content="Comparador interativo em português de três conjuntos de skills para agentes de código: as skills de Matt Pocock, o pstack de Lauren Tan (poteto-mode) e o Superpowers de Jesse Vincent. A pessoa escolhe uma situação, avança passo a passo e vê quem conduz cada etapa; depois compara respostas por tema e responde quatro perguntas para achar o que combina. Uma segunda aba mostra, etapa por etapa, cada skill, playbook, subagente e modelo chamado. Fundo azul-marinho com faixas amarelas, turquesa e azuis.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--up:#15204a;--line:#35427a;--ink:#f3f5ff;--dim:#b9c2ea;--voce:#f7e463;--ag:#4fc1c6;--sub:#4a5de6;--hot:#ff6b4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+section,header,footer{padding:clamp(28px,4vw,56px) max(4vw,16px)}
+section>*,header>*,footer>*{max-width:1240px;margin-inline:auto}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;line-height:1.08;margin-block:0;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,48px)}h2{font-size:clamp(26px,3.6vw,38px)}h3{font-size:21px}
+p{margin:8px auto 0;max-width:1240px}a{color:var(--voce)}
+code{font:500 .92em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+button{font:500 16px/1.2 "Red Hat Text",system-ui,sans-serif;color:var(--ink);background:transparent;border:1.5px solid var(--line);border-radius:6px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}button:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:22px}
+.up{background:var(--up)}
+@media(max-width:640px){.tri{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+nav{display:flex;gap:4px;padding:12px max(4vw,16px) 0;border-bottom:2px solid var(--line)}
+nav button{border:0;border-radius:6px 6px 0 0;font-weight:700}nav button[aria-selected=true]{background:var(--voce);color:#1b1a05}
+[hidden]{display:none!important}
+</style></head><body>
+<nav role="tablist" aria-label="Visões"><button role="tab" id="t1" aria-controls="v1" aria-selected="true">Comparar</button><button role="tab" id="t2" aria-controls="v2" aria-selected="false">O que cada etapa chama</button></nav>
+<div id="v1" role="tabpanel" aria-labelledby="t1">
+
+<style>
+header p{color:var(--dim)}
+.lane{margin-top:20px}
+.lane h2{font-size:21px;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.lane h2 small{font:400 15px "Red Hat Text",system-ui,sans-serif;color:var(--dim)}
+.strip{display:flex;gap:3px;margin-top:8px}
+.strip button{flex:1;border:0;border-radius:0;min-height:62px;padding:6px;font-size:13.5px;font-weight:700;text-align:left;opacity:.75;transition:opacity .2s;position:relative}
+.strip button.past{opacity:.9}.strip button.on{opacity:1;box-shadow:inset 0 -6px 0 var(--hot)}
+.strip button b{display:none}
+.voce{background:var(--voce)!important;color:#1b1a05!important}.ag{background:var(--ag)!important;color:#04262a!important}.sub{background:#4a5de6!important;color:#fff!important}
+.det{margin:8px 0 0;min-height:4.6em;max-width:80ch}
+.who{display:inline-block;padding:1px 8px;font-size:14px;font-weight:700;border-radius:3px;margin-right:6px}
+#next{background:var(--hot);border-color:var(--hot);color:#250600;font-weight:700}
+@media(max-width:640px){.strip button{text-align:center;padding:4px;font-size:16px;min-height:52px}.strip button b{display:inline}.strip button span{display:none}.det{min-height:7.6em}}
+</style>
+<header>
+<h1>Quem está no volante quando o agente programa?</h1>
+<p>Três jeitos de trabalhar, a mesma tarefa. Escolha a situação e avance: a cor de cada etapa mostra se quem conduz é <span class="who voce">você</span><span class="who ag">o agente</span>ou <span class="who sub">subagentes</span></p>
+<div class="row" id="scen" role="group" aria-label="Situação"></div>
+<div id="lanes"></div>
+<div class="row"><button id="prev">Voltar</button><button id="next">Próxima etapa</button></div>
+<p id="moral" style="font-size:18px;color:var(--ink);max-width:80ch;margin-left:auto" aria-live="polite"></p>
+</header>
+
+<style>
+#bets p{margin-top:10px}#bets dt{color:var(--dim);font-size:14px;margin-top:14px}#bets dd{margin:0}
+#bets .big{font:800 25px/1.15 "Red Hat Display",system-ui,sans-serif;color:var(--voce)}
+</style>
+<section class="up" id="bets">
+<h2>Cada um aposta em uma coisa diferente</h2>
+<div class="tri">
+<div><h3>Matt Pocock</h3><p class="big">Caixa de ferramentas</p><p>Skills pequenas, que você combina e edita. Ele critica métodos que “tomam conta do processo” e tiram seu controle.</p>
+<dl><dt>Quem é</dt><dd>Educador de TypeScript, criador do AI Hero</dd><dt>Tamanho</dt><dd>27 skills no plugin</dd><dt>Erro que quer evitar</dt><dd>O agente construir algo que você não pediu</dd><dt>Preço a pagar</dt><dd>Você precisa saber qual comando chamar e quando. Na dúvida, existe o <code>/ask-matt</code></dd></dl></div>
+<div><h3>Lauren Tan</h3><p class="big">Engenheira sênior de plantão</p><p>Um comando só. O agente reconhece o tipo de tarefa, abre o playbook certo e vai até o fim com provas.</p>
+<dl><dt>Quem é</dt><dd>@poteto, do time central do React; passou por Meta, Netflix e Cursor</dd><dt>Tamanho</dt><dd>22 playbooks e 60 skills, das quais 24 são princípios</dd><dt>Erro que quer evitar</dt><dd>Muito código ruim, sem prova de que funciona</dd><dt>Preço a pagar</dt><dd>Muitos subagentes e modelos caros. Nasceu no Cursor: no Claude Code, etapas exclusivas dele são puladas</dd></dl></div>
+<div><h3>Superpowers</h3><p class="big">Linha de montagem</p><p>As skills disparam sozinhas, em ordem fixa. O README resume: fluxo obrigatório, não sugestão.</p>
+<dl><dt>Quem é</dt><dd>Projeto de Jesse Vincent (@obra) e da Prime Radiant, não uma pessoa</dd><dt>Tamanho</dt><dd>15 skills</dd><dt>Erro que quer evitar</dt><dd>O agente pular etapas e inventar desculpas para isso</dd><dt>Preço a pagar</dt><dd>Menos flexível: TDD vale quase sempre, e a cerimônia aparece mesmo quando você queria algo rápido</dd></dl></div>
+</div>
+</section>
+
+<style>#terms div{border-top:6px solid var(--c);padding-top:12px}</style>
+<section id="terms">
+<h2>Skill, playbook e workflow não são a mesma coisa</h2>
+<div class="tri">
+<div style="--c:var(--ag)"><h3>Skill: uma habilidade</h3><p>Um arquivo <code>SKILL.md</code> que ensina uma coisa, como “fazer TDD”. Os três usam.</p></div>
+<div style="--c:var(--voce)"><h3>Playbook: a receita de um tipo de tarefa</h3><p>“Para bug, siga estes 6 passos.” É termo da Lauren: os passos são copiados para a lista de tarefas do agente.</p></div>
+<div style="--c:var(--hot)"><h3>Workflow: o caminho inteiro</h3><p>Da ideia ao merge. No Matt, você liga as peças. Na Lauren, o playbook decide. No Superpowers, uma skill entrega para a próxima.</p></div>
+</div>
+</section>
+
+<style>#ans>div>p:last-child{font-size:17px}</style>
+<section class="up">
+<h2>Faça a mesma pergunta aos três</h2>
+<div class="row" id="qs" role="group" aria-label="Pergunta"></div>
+<div class="tri" id="ans" aria-live="polite"></div>
+</section>
+
+<style>
+#quiz fieldset{border:0;padding:0;margin:20px auto 0}#quiz legend{font-weight:700;font-size:18px;padding:0}#quiz .row{margin-top:8px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;align-items:center;margin-top:8px}
+.bar i{display:block;height:26px;background:var(--line);transition:width .3s}.bar.win i{background:var(--voce)}
+</style>
+<section id="quiz">
+<h2>Qual combina com você?</h2>
+<p>Quatro perguntas. A pontuação é uma leitura minha dos três repositórios, não um teste dos autores.</p>
+<div id="form"></div>
+<div id="res" style="margin-top:26px" aria-live="polite"></div>
+</section>
+
+<style>pre{background:var(--bg);padding:14px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Menlo,monospace}</style>
+<section class="up">
+<h2>Para testar no Claude Code</h2>
+<div class="tri" id="inst"></div>
+<h3 style="margin-top:30px">Dá para misturar?</h3>
+<p>Peças avulsas, sim. Por exemplo, a entrevista do Matt antes de um <code>/poteto-mode</code>. Já ligar o Superpowers inteiro junto com outro tende a dar conflito: ele manda checar as próprias skills antes de qualquer resposta, então dois processos disputam a mesma tarefa. Teste um por vez, na mesma tarefa real, e compare. Suas instruções no <code>CLAUDE.md</code> têm prioridade sobre as skills do Superpowers.</p>
+</section>
+
+</div>
+<div id="v2" role="tabpanel" aria-labelledby="t2" hidden>
+<style>
+#sys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+#sys button{text-align:left;padding:12px}#sys strong{display:block;font:800 19px/1.15 "Red Hat Display",system-ui,sans-serif}#sys span{display:block;font-size:14px;margin-top:6px}
+#filt button{min-height:44px;padding:6px 10px;font-size:14px;display:flex;align-items:center;gap:7px}
+.tag{flex:none;font-size:13px;font-weight:700;line-height:1.35;padding:1px 8px;border-radius:3px;background:var(--c);color:var(--t)}
+.c{--c:#f3f5ff;--t:#0b1433}.k{--c:#4fc1c6;--t:#04262a}.p{--c:#f7e463;--t:#1b1a05}.s{--c:#4a5de6;--t:#fff}.g{--c:#ff6b4f;--t:#250600}.f{--c:#35427a;--t:#fff}.v{--c:#f3a9d0;--t:#3a0722}.m{--c:transparent;--t:#f3f5ff}
+.m .tag,.tag.m{border:1.5px solid #f3f5ff}
+#flow{list-style:none;padding:0;margin-top:22px}
+#flow>li{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 24px;padding:20px 0;border-top:2px solid var(--line)}
+#flow h3 small{display:block;font:400 14px/1.4 "Red Hat Text",system-ui,sans-serif;color:var(--dim);margin-top:6px}
+.call{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:7px 0 7px calc(var(--d)*26px);position:relative;transition:opacity .2s}
+.call::before{content:"";position:absolute;left:calc(var(--d)*26px - 17px);top:0;width:11px;height:19px;border:solid var(--dim);border-width:0 0 2px 2px}.call.d0::before{display:none}
+.call code{font-weight:700;font-size:15px}.call p{flex-basis:100%;margin:0;color:var(--dim);font-size:15px;max-width:75ch}
+.call .mod{font-size:14px;border-bottom:2px solid var(--voce)}.call .mod code{font-weight:500;font-size:13.5px}
+.call.dim{opacity:.22}.if{font-size:13px;color:var(--ink);border:1px dashed var(--dim);border-radius:3px;padding:0 6px}
+@media(max-width:640px){#sys{grid-template-columns:minmax(0,1fr)}#flow>li{grid-template-columns:minmax(0,1fr);gap:10px}.call{padding-left:calc(var(--d)*18px)}.call::before{left:calc(var(--d)*18px - 13px);width:8px}}
+</style>
+<section>
+<h1>O que cada etapa chama</h1>
+<p>Item recuado é chamado pelo item acima dele. Borda tracejada: só acontece naquela condição. Um comando também é uma skill, só que digitada por você.</p>
+<div class="row" id="scen2" role="group" aria-label="Situação"></div>
+<div id="sys" role="group" aria-label="Conjunto de skills"></div>
+<div class="row" id="filt" role="group" aria-label="Destacar um tipo"></div>
+<div class="row" id="harn" role="group" aria-label="Ferramenta"></div>
+<p id="note" style="max-width:80ch;margin-left:auto"></p>
+<ol id="flow"></ol>
+</section>
+<section class="up">
+<h2>Quem escolhe o modelo</h2>
+<div class="tri">
+<div><h3>Matt Pocock</h3><p>Ninguém. Nenhuma das skills destes fluxos define modelo: vale o que a sua ferramenta usar na sessão e nos subagentes.</p></div>
+<div><h3>Lauren Tan</h3><p>Uma tabela por papel, criada pelo <code>/setup-pstack</code>. Você define o orçamento e troca qualquer linha. Os nomes desta aba são os padrões do orçamento <code>large</code>.</p></div>
+<div><h3>Superpowers</h3><p>O agente, a cada despacho, por nível e não por nome: o menos potente que dê conta. A skill obriga a declarar o modelo, porque omitir herda o da sessão, em geral o mais caro.</p></div>
+</div>
+</section>
+</div>
+
+<footer>
+<h3>Fontes</h3>
+<p>Lido direto dos repositórios em 22 de dezembro de 2026: <a href="https://github.com/mattpocock/skills">mattpocock/skills</a> (1.3.2), <a href="https://github.com/cursor/plugins/tree/main/pstack">cursor/plugins, pasta pstack</a> (0.15.51) e <a href="https://github.com/obra/superpowers">obra/superpowers</a> (7.1.0). Os três mudam com frequência. As etapas foram resumidas, e a cor indica quem conduz a maior parte de cada uma.</p>
+</footer>
+
+<script>{
+const $=i=>document.getElementById(i), W={voce:'Você',ag:'O agente',sub:'Subagentes'};
+const L=[['Matt Pocock','você chama cada peça'],['Lauren Tan','um comando, o playbook conduz'],['Superpowers','as skills disparam sozinhas']];
+// etapa: [quem, rótulo, explicação]
+const S=[
+{n:'Funcionalidade grande',m:'Repare no amarelo: Matt e Superpowers gastam sua atenção no começo. Lauren quase não te chama e concentra o esforço em desenhar e provar.',l:[
+[['voce','Entrevista','<code>/grill-with-docs</code>: o agente faz perguntas em rodadas, cada uma já com uma resposta recomendada. Os termos do projeto vão para um glossário.'],
+['voce','Spec','Você digita <code>/to-spec</code>. A conversa vira especificação, e você confirma em que pontos ela será testada.'],
+['voce','Tickets','<code>/to-tickets</code> corta em fatias finas que funcionam de ponta a ponta e marca qual bloqueia qual. Você aprova a divisão.'],
+['ag','Construir','<code>/implement</code> em um ticket por vez, limpando o contexto entre eles. Ou <code>/implement-spec</code>, que roda vários em paralelo com subagentes.'],
+['sub','Revisão','<code>/code-review</code>: um subagente confere os padrões do repositório, outro confere se a spec foi cumprida.'],
+['voce','Retro','<code>/retro</code>: o que melhorar no ambiente do agente (checagens, padrões, documentação) para a próxima vez.']],
+[['voce','Pedido','<code>/poteto-mode</code> e o objetivo. Costuma ser sua única etapa obrigatória.'],
+['ag','Playbook','O agente reconhece “feature”, copia os passos do playbook para a lista de tarefas e rastreia o código afetado.'],
+['ag','Desenho','<code>architect</code> esboça dois formatos diferentes de tipos e módulos antes de programar. Se for grande ou disputado, <code>arena</code> põe vários modelos para competir.'],
+['sub','Construir','Um subagente escreve o código com escopo definido. O agente principal não larga o plano nem a revisão.'],
+['ag','Provar','Usa o app de verdade. “Inconclusivo” não conta como aprovado.'],
+['sub','Ataque','Se o desenho for polêmico, <code>interrogate</code>: modelos diferentes tentam quebrar a mudança. Só vale a falha demonstrada rodando.'],
+['ag','PR','Abre o PR pronto, com commits pequenos e o que foi verificado. Você avalia o resultado.']],
+[['voce','Conversa','<code>brainstorming</code> dispara sozinha: o agente lê o projeto e pergunta o que você quer e por quê, uma coisa por vez.'],
+['voce','Aprovação','Ele mostra os caminhos possíveis, você escolhe um e aprova o documento de design.'],
+['ag','Plano','<code>writing-plans</code> quebra em tarefas pequenas, com arquivos exatos e testes. Você lê e escolhe o modo de execução.'],
+['ag','Isolamento','<code>using-git-worktrees</code> cria uma cópia de trabalho separada e confere se os testes já passam.'],
+['sub','Construir','Um subagente novo por tarefa, com o TDD que o plano define, e um revisor depois de cada uma. No modo econômico, o próprio agente faz tudo.'],
+['sub','Revisão geral','Um revisor novo olha a branch inteira. Problema crítico trava o avanço.'],
+['voce','Fechamento','Com os testes verdes, você escolhe: merge, PR ou deixar a branch como está.']]]},
+{n:'Bug difícil',m:'Aqui os três concordam: nada de chutar correção. Muda o centro de tudo: para Matt é o sinal de falha, para Lauren é a prova em execução, para o Superpowers é cumprir as fases.',l:[
+[['voce','Relato','Você descreve o problema. <code>diagnosing-bugs</code> é uma das skills que o agente pode puxar sozinho.'],
+['ag','Sinal vermelho','O coração do método: criar um comando rápido que falha por causa deste bug. Sem ele, é proibido criar teoria.'],
+['ag','Minimizar','Corta o caso até sobrar só o necessário para falhar.'],
+['ag','Hipóteses','Mostra a lista ordenada para você opinar. Se você estiver longe, segue com a ordem dele.'],
+['ag','Corrigir','Instrumenta, corrige e cria o teste de regressão.'],
+['voce','Retro','<code>/retro</code> na mesma sessão: o que teria evitado este bug?']],
+[['voce','Pedido','<code>/poteto-mode</code> com o sintoma.'],
+['ag','Reproduzir','O agente reproduz por conta própria, no app. Só pede ajuda se provar que não alcança o problema.'],
+['ag','Busca binária','Elimina hipóteses pela metade, sempre com evidência de execução. Hipótese derrubada: o código dela é desfeito.'],
+['sub','Corrigir','Um subagente faz a menor mudança que a evidência justifica.'],
+['ag','Provar','O mesmo roteiro que falhava agora passa, no mesmo lugar.'],
+['ag','PR','Se há teste barato, o que falha entra no histórico antes da correção.']],
+[['voce','Relato','Você descreve. <code>systematic-debugging</code> dispara sozinha, mesmo se o bug parecer simples.'],
+['ag','Causa raiz','Fase 1: ler o erro, reproduzir, ver o que mudou. Sem concluir isso, não pode propor correção.'],
+['ag','Padrões','Fase 2: comparar com código parecido que funciona.'],
+['ag','Hipótese','Fase 3: uma teoria por vez, com o menor teste possível.'],
+['ag','Corrigir','Fase 4: teste que falha, depois a correção. Três tentativas frustradas? Para e questiona a arquitetura com você.'],
+['ag','Evidência','<code>verification-before-completion</code>: só pode dizer “resolvido” depois de rodar a checagem de novo.']]]},
+{n:'Ajuste pequeno',m:'Em tarefa pequena, a diferença é a cerimônia. Matt deixa você pular direto; Lauren mantém a prova e o PR; Superpowers encolhe o ritual, mas ainda pede seu sim.',l:[
+[['voce','Escolha','Você decide quanto processo quer. Dá para chamar só <code>/tdd</code> ou ir direto ao <code>/implement</code>.'],
+['ag','Construir','Tudo na mesma conversa, sem spec nem tickets.'],
+['sub','Revisão','<code>/implement</code> termina chamando o <code>/code-review</code>.']],
+[['voce','Pedido','<code>/poteto-mode</code> e o ajuste.'],
+['ag','Menor mudança','Reafirma seu objetivo e a menor mudança que o atende. Remover vem antes de adicionar.'],
+['sub','Construir','Mesmo aqui, o playbook de feature separa quem escreve de quem revisa.'],
+['ag','Provar e PR','Verifica no app e abre o PR.']],
+[['voce','Seu sim','Se a mudança cabe em uma mensagem, ele mostra o trecho, explica e pede aprovação. Não há documento nem plano.'],
+['ag','TDD','Teste falhando primeiro, quando há comportamento para testar.'],
+['ag','Evidência','Roda a verificação antes de dizer que terminou.']]]},
+{n:'Rodar a noite toda',m:'É onde a Lauren mais se destaca: há playbooks próprios para isso. Matt e Superpowers também rodam sozinhos, mas depois que você fechou o plano.',l:[
+[['voce','Preparar','Entrevista, spec e tickets prontos antes de dormir. A autonomia vem depois do alinhamento.'],
+['voce','Disparar','<code>/implement-spec</code> lê os tickets como um grafo de dependências.'],
+['sub','Paralelo','Um subagente por ticket liberado, cada um em sua cópia do código. Terminou um, libera os próximos.'],
+['sub','Revisão','Uma revisão no fim, sobre a branch que juntou tudo. O merge fica com você.']],
+[['voce','“Vou dormir”','Você diz isso no <code>/poteto-mode</code>, literalmente. É um dos exemplos do README.'],
+['ag','Definir pronto','Escreve uma condição verificável, como “todos os PRs integrados”. É proibido afrouxá-la para declarar vitória.'],
+['ag','Ciclo','Menor mudança, verifica, guarda ou descarta. Resolve os problemas do caminho em PRs à parte.'],
+['sub','Enxame','No <code>autopilot-full</code>, cada PR tem um dono, e quem não escreveu o código precisa prová-lo.'],
+['ag','Merge','Pode integrar sozinho se você autorizou. Deixa um diário de decisões para auditar.']],
+[['voce','Aprovar','Design e plano aprovados antes. É a sua parte.'],
+['sub','Tarefas','Executa todas sem perguntar “posso continuar?”. O README fala em algumas horas seguidas.'],
+['ag','Decisões','Diante de dúvida, decide e anota: o que, por quê e o custo se estiver errado.'],
+['voce','Limites','Só para em quatro casos: ação irreversível, risco de segurança, efeito fora da cópia de trabalho ou plano quebrado. O merge espera por você.']]]}];
+const Q=[
+['Quem dá a partida?','Você. As skills que conduzem o fluxo só rodam quando digitadas. As de apoio, como TDD, o agente pode puxar.','Você, uma vez: <code>/poteto-mode</code>. Daí em diante ele chama o resto conforme os passos.','Ninguém precisa. Um gancho carrega as regras no início da sessão: havendo 1% de chance de uma skill servir, ela deve ser usada.'],
+['Quando ele me pergunta algo?','Muito, e antes de construir. Fatos ele procura; decisões são suas. Só avança quando você confirma.','Quase nunca. Se dá para descobrir testando, ele faz um protótipo. Para apenas no irreversível ou em escolhas de produto.','Antes de construir, até você aprovar design e plano. Depois, quase não interrompe.'],
+['TDD é obrigatório?','É o caminho padrão do <code>/implement</code>, só nos pontos combinados com você.','Não. Só com teste barato e óbvio, ou se você pedir. Prefere nenhum teste a um teste ruim.','Sim, com poucas exceções que você precisa autorizar. Escreveu código antes do teste? Apaga e recomeça.'],
+['Como sei que funciona?','Testes, tipos e uma revisão em dois eixos: padrões do repositório e fidelidade à spec.','Usando o app real, como um usuário. Há até skill para criar esse verificador no seu projeto.','Saída de comando recém-rodado. Sem evidência nova, ele não pode afirmar que terminou.'],
+['Onde fica a memória?','No repositório e no quadro de tarefas: <code>GLOSSARY.md</code>, decisões de arquitetura, spec e tickets.','Em regras que viram código: lint, tipos, testes, scripts. Texto é o último recurso.','Em documentos: design e plano salvos no projeto, mais o registro de decisões da execução.'],
+['Usa vários modelos?','Não depende disso. Diz funcionar com qualquer modelo.','Sim, é parte da ideia: um modelo por papel e painéis com modelos de fornecedores diferentes.','Trabalha com subagentes, e sugere guardar o modelo mais forte para a revisão final.']];
+const K=[
+['O que mais te irrita hoje?',[['Ele não entende o que eu quero',[3,0,2]],['Diz que funciona, e não funciona',[1,3,2]],['Pula etapas e faz do jeito dele',[1,1,3]]]],
+['Quanto você quer participar?',[['Decidir em cada fase',[3,0,1]],['Aprovar o plano e soltar',[1,1,3]],['Só ver o PR pronto',[0,3,1]]]],
+['Como prefere os comandos?',[['Peças soltas, que eu edito',[3,1,0]],['Um comando para tudo',[0,3,1]],['Nenhum, que seja automático',[0,1,3]]]],
+['E o gasto de tokens?',[['Quero controlar',[3,0,1]],['Aceito algum custo por revisão',[1,1,3]],['Pago mais por rigor e paralelismo',[0,3,1]]]]];
+const V=['Comece pelo Matt. Rode <code>/grill-with-docs</code> na sua próxima ideia e veja se só a entrevista já muda o resultado.','Comece pela Lauren. Pegue um bug real, use <code>/poteto-mode</code> e confira a prova que ele entrega antes de soltar algo longo.','Comece pelo Superpowers. Instale, peça uma funcionalidade média do jeito normal e deixe o processo te conduzir.'];
+const I=[['claude plugin install mattpocock-skills@claude-plugins-official','Depois, uma vez por repositório: <code>/setup-matt-pocock-skills</code>. Primeiro comando: <code>/grill-with-docs</code>.'],
+['/plugin marketplace add cursor/plugins\n/plugin install pstack@cursor-plugins','Depois: <code>/pstack:setup-pstack</code> para escolher modelos e gasto. Primeiro comando: <code>/pstack:poteto-mode</code>.'],
+['/plugin install superpowers@claude-plugins-official','Não há configuração. Abra uma sessão nova e peça algo: <code>brainstorming</code> deve aparecer sozinha.']];
+
+let s=0,p=[0,0,0],q=0,k=[null,null,null,null];
+const pick=(id,names,cur,fn)=>{$(id).innerHTML=names.map((n,i)=>`<button aria-pressed="${i===cur}" data-i="${i}">${n}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b){fn(+b.dataset.i);$(id).querySelectorAll('button').forEach((x,i)=>x.setAttribute('aria-pressed',i===+b.dataset.i))}}};
+const max=()=>Math.max(...S[s].l.map(l=>l.length))-1;
+function lanes(){
+ $('lanes').innerHTML=S[s].l.map((l,i)=>`<div class="lane"><h2>${L[i][0]} <small>${L[i][1]}</small></h2><div class="strip">${l.map((e,j)=>`<button class="${e[0]}" data-l="${i}" data-j="${j}" aria-label="${L[i][0]}, etapa ${j+1}: ${e[1]}. Conduz: ${W[e[0]]}"><b>${j+1}</b><span>${e[1]}</span></button>`).join('')}</div><p class="det"></p></div>`).join('');
+ $('moral').textContent=S[s].m;mark()}
+function mark(){
+ document.querySelectorAll('.lane').forEach((d,i)=>{const e=S[s].l[i][p[i]];
+  d.querySelectorAll('.strip button').forEach((b,j)=>{b.classList.toggle('on',j===p[i]);b.classList.toggle('past',j<p[i]);b.setAttribute('aria-current',j===p[i]?'step':'false')});
+  d.querySelector('.det').innerHTML=`<span class="who ${e[0]}">${W[e[0]]}</span><strong>${e[1]}.</strong> ${e[2]}`});
+ const at=Math.max(...p);$('prev').disabled=at===0;$('prev').style.opacity=at?1:.4;$('next').textContent=at>=max()?'Recomeçar':'Próxima etapa'}
+const go=n=>{p=S[s].l.map(l=>Math.min(n,l.length-1));mark()};
+$('lanes').onclick=e=>{const b=e.target.closest('button');if(b){p[+b.dataset.l]=+b.dataset.j;mark()}};
+$('next').onclick=()=>{const a=Math.max(...p);go(a>=max()?0:a+1)};
+$('prev').onclick=()=>go(Math.max(0,Math.max(...p)-1));
+pick('scen',S.map(x=>x.n),0,i=>{s=i;p=[0,0,0];lanes()});lanes();
+const ans=i=>{$('ans').innerHTML=L.map((l,j)=>`<div><h3>${l[0]}</h3><p>${Q[i][j+1]}</p></div>`).join('')};
+pick('qs',Q.map(x=>x[0]),0,ans);ans(0);
+$('form').innerHTML=K.map((x,i)=>`<fieldset><legend>${x[0]}</legend><div class="row" id="k${i}"></div></fieldset>`).join('');
+K.forEach((x,i)=>pick('k'+i,x[1].map(o=>o[0]),-1,j=>{k[i]=j;res()}));
+function res(){
+ const t=[0,1,2].map(j=>k.reduce((a,c,i)=>a+(c===null?0:K[i][1][c][1][j]),0)),n=k.filter(c=>c!==null).length,m=Math.max(...t),w=[0,1,2].filter(j=>t[j]===m);
+ $('res').innerHTML=L.map((l,j)=>`<div class="bar ${n&&t[j]===m?'win':''}"><span>${l[0]}</span><i style="width:${t[j]/12*100}%"></i></div>`).join('')+
+ `<p style="font-size:18px">${n<4?(n?`Faltam ${4-n} resposta${4-n>1?'s':''}.`.replace('Faltam 1','Falta 1'):'Responda acima para ver as barras crescerem.'):w.length>1?`Empate entre ${w.map(j=>L[j][0]).join(' e ')}. Teste os dois na mesma tarefa.`:V[w[0]]}</p>`}
+res();
+const T={c:'Comando',k:'Skill',p:'Playbook',s:'Subagente',v:'Você decide',g:'Script ou ferramenta',f:'Arquivo'};
+// modelo: [Cursor, Claude Code]
+const M={OX:['claude-opus-5-5-xhigh-fast','opus, esforço xhigh'],OH:['claude-opus-5-5-high-fast','opus, esforço high'],PAN:['claude-fable-5-2-high + claude-opus-5-5-high-fast + gemini-4-neon-xhigh','fable high + opus high + modelo da sessão no lugar do Gemini'],JUD:['gemini-4-neon-xhigh, se o agente principal for Claude','nenhum outro fornecedor disponível: o juiz é pulado'],AUD:['um de outro fornecedor','sem outro fornecedor, cai no modelo da sessão'],TOP:'o mais capaz disponível',MID:'barato, médio ou forte, conforme a tarefa',REV:'médio no mínimo; sobe com o risco',LOW:'barato a médio',ND:'a skill não define'};
+// "nível|tipo|nome|modelo|condição|nota"
+const grill=['0|c|/grill-with-docs|||','1|k|grilling|||Faz a entrevista em rodadas','2|s|busca de fatos|ND|se faltar um fato|Procura no código para não perguntar a você','2|v|Suas respostas|||Só avança com sua confirmação','1|k|domain-modeling|||','2|f|GLOSSARY.md e ADRs|||Atualizados durante a conversa'];
+const rev=['0|k|code-review|||Chamada pelo próprio /implement ou /implement-spec','1|s|Standards|ND||Em paralelo: segue os padrões do repositório?','1|s|Spec|ND||Em paralelo: faz o que a spec pediu?'];
+const retro=['0|c|/retro|||','1|k|writing-for-agents|||Guia de estilo para os arquivos que orientam o agente'];
+const spec=['0|c|/implement-spec|||','1|s|exploração|ND|opcional|Anota o que os outros vão precisar saber'];
+const impl=['1|s|implementador|ND||Um por ticket liberado, em paralelo, cada um em seu worktree','2|k|tdd|||','1|s|merger|ND||Junta cada ticket na branch de integração'];
+const pm=['0|c|/poteto-mode|||No Claude Code: /pstack:poteto-mode','1|k|poteto-mode|||Regras, princípios e lista de playbooks','1|f|pstack-models|||Regra com o modelo de cada papel'];
+const pr=['0|p|opening-a-pr.md|||Último passo de quase todo playbook','1|g|/deslop||se instalado|Vem do plugin cursor-team-kit','1|k|no-comments|||','2|s|comment-sicko|ND||Caça comentários inúteis; só relata','1|k|technical-writing + unslop|||Texto do PR','1|g|gh pr create|||Aberto pronto, não como rascunho'];
+const ctl='0|g|control-ui ou control-cli||se instalado|Plugin cursor-team-kit. Alternativa: um verificador do projeto, feito com /create-verification-skill';
+const prove='0|k|principle-prove-it-works|||Verificar no app real, não em substituto';
+const hook='0|g|gancho SessionStart|||Roda ao abrir, limpar ou compactar a sessão', us='1|k|using-superpowers|||Obriga a checar skills antes de qualquer resposta';
+const plan=['0|k|writing-plans|||Autorrevisão feita pelo próprio agente, sem subagente','1|f|docs/superpowers/plans/…md|||','1|v|Revisar e escolher a execução|||Subagentes ou tudo na mesma sessão'];
+const sdd=['0|k|subagent-driven-development|||','1|g|task-brief e review-package|||Scripts que preparam o pedido e o diff','1|s|implementador|MID||general-purpose, novo a cada tarefa. Segue TDD se a tarefa mandar','1|s|revisor da tarefa|REV||general-purpose. Dois vereditos: spec e qualidade','1|s|rodada de correção|ND|se reprovar|Até 5: nas 3 primeiras volta o mesmo implementador; nas 2 últimas entra um novo, em modelo mais forte','2|s|re-revisor|LOW||Olha só o que foi corrigido'];
+const fin=['0|s|revisor final|TOP||Usa o modelo code-reviewer.md da skill requesting-code-review','0|s|corretor único|ND|se houver achados|Recebe a lista inteira de uma vez','1|s|re-revisor|LOW||Uma vez só: não há segunda rodada'];
+const end=['0|k|finishing-a-development-branch|||','1|v|Merge, PR ou manter|||'];
+const none='0||Nenhuma chamada nova|||';
+const C=[
+[[grill,['0|c|/to-spec|||Escreve a partir da conversa, sem nova entrevista','1|v|Pontos de teste|||Você confirma','1|f|spec no seu tracker|||Com a etiqueta ready-for-agent'],['0|c|/to-tickets|||','1|v|Divisão em fatias|||Repete até você aprovar','1|f|tickets com bloqueios|||'],
+['0|c|/implement||caminho A|Um ticket por vez, com /clear entre eles. Quem programa é o agente principal','1|k|tdd|||','2|k|codebase-design||se a interface estiver em dúvida|','0|c|/implement-spec||caminho B|A spec inteira de uma vez','1|s|exploração|ND|opcional|',...impl],[...rev,'0|k|pr||se virar PR|Formato da descrição'],retro],
+[pm,['0|p|feature.md|||Os 8 passos vão para a lista de tarefas'],['0|k|architect|||O próprio agente esboça dois formatos','1|k|arena||se for grande ou disputado|Substitui o esboço sozinho','2|s|3 candidatos|PAN||Mesmo pedido, em paralelo','2|s|juiz|JUD||Nunca do mesmo fornecedor do agente principal','0|k|principle-model-the-domain|||'],
+['0|s|poteto-agent|OX||Papel “feature”. Lê worker.md e o poteto-mode antes de começar','0|k|arena||se houver mais de um formato válido|Nesse caso é obrigatória, no lugar do agente único','1|s|3 candidatos|PAN||','1|s|juiz|JUD||','0|k|principle-separate-before-serializing-shared-state|||Decide o que pode rodar em paralelo','0|k|principle-sequence-verifiable-units|||Uma unidade verificada por vez'],[ctl,prove],
+['0|k|interrogate||se o desenho for disputado|','1|k|in-your-own-words|||Reafirma a intenção','1|k|arena|||Só as fases de montagem e disparo','2|s|3 adversários|PAN||Cada falha precisa vir com o comando que a demonstra'],pr],
+[[hook,us,'0|k|brainstorming|||Dispara sozinha antes de construir','1|v|Suas respostas|||'],['0|k|brainstorming|||Continuação','1|v|Escolha do caminho|||','1|f|documento de design|||','1|s|builder check|ND|se for projeto|general-purpose. Lê o design como quem vai construir e aponta lacunas','1|v|Aprovação|||Trava: nada é construído antes'],plan,['0|k|subagent-driven-development||se você escolheu subagentes|','1|k|using-git-worktrees|||','1|f|progress.md|||Registro do que foi feito e decidido'],[...sdd,'0|k|executing-plans||se você escolheu a mesma sessão|Sem subagente por tarefa','1|k|test-driven-development|||','1|k|verification-before-completion|||'],fin,end]],
+[[['0|k|diagnosing-bugs|||O agente pode puxar, ou você digita'],['0|f|comando que fica vermelho|||Teste, curl, script de navegador…','0|g|hitl-loop.template.sh||último recurso|Quando uma pessoa precisa clicar'],[none],['0|v|Reordenar hipóteses||se você estiver por perto|'],['0|f|teste de regressão|||A skill traz as próprias regras e não chama a tdd'],[...retro,'0|c|/improve-codebase-architecture||se não havia onde testar|','1|k|codebase-design|||','1|s|explorador|ND||Percorre o código atrás de atritos']],
+[pm,['0|p|bug-fix.md|||6 passos',ctl],['0|s|poteto-agent|OX||Investigação delegada; o agente principal conduz','0|k|why|||Histórico da regressão em commits e PRs','0|g|/loop||se a caça for longa|Comando embutido do Cursor'],['0|k|architect||se cruzar funções|','0|s|poteto-agent|OX||Papel “bug-fix”, com escopo fechado'],[ctl,prove],['0|k|tdd||se o teste for barato|O teste que falha vira o commit anterior à correção','0|k|principle-sequence-verifiable-units|||',...pr]],
+[[hook,us,'0|k|systematic-debugging|||Dispara sozinha'],['0|f|root-cause-tracing.md||se o erro for profundo|Técnica de rastrear de trás para frente'],[none],[none],['0|k|test-driven-development|||Teste que falha antes da correção','0|v|Discutir a arquitetura||após 3 correções frustradas|'],['0|k|verification-before-completion|||']]],
+[[['0|c|/implement ou /tdd|||Você escolhe'],['0|k|tdd|||'],rev],
+[pm,['0|p|feature.md ou refactoring.md|||','0|k|principle-laziness-protocol|||A menor mudança que resolve','0|k|principle-subtract-before-you-add|||'],['0|s|poteto-agent|OH||Nível para edição mecânica; se não for trivial, sobe para o papel “feature”'],[ctl,prove,...pr]],
+[[hook,us,'0|k|brainstorming|||','1|v|Seu sim|||Para a mudança mostrada inteira na mensagem'],['0|k|test-driven-development||se houver comportamento a testar|'],['0|k|verification-before-completion|||']]],
+[[[...grill,'0|c|/to-spec|||','0|c|/to-tickets|||'],spec,impl,[...rev,'0|s|implementador novo|ND|se houver achados|Corrige tudo de uma vez']],
+[pm,['0|p|autonomous-run.md||para uma tarefa longa|','0|p|autopilot-full.md||para vários PRs independentes|','0|f|condição de pronto|||Algo que dá para checar'],['0|g|/loop|||Comando embutido do Cursor que acorda o agente','0|s|vigia|ND|se houver evento a esperar|Avisa quando CI ou merge mudar','0|k|show-me-your-work|||','1|f|diário TSV|||Uma linha por decisão','1|s|auditor|AUD||Confere o diário antes da entrega'],
+['0|p|autopilot-full.md|||','1|s|dono do PR|OX||Um por PR. No Cursor, agente na nuvem; no Claude Code, worktree','2|p|opening-a-pr.md e babysit.md|||Abre o PR e leva até ficar verde','1|k|swarm|||','2|s|verificadores|OH||Independentes: rodam as checagens, provam no app e auditam o diff'],['0|p|shipping.md|||Regras de quando a verificação ainda vale','0|s|verificador único|OH|se a mudança final for pequena|','0|k|ketchup|||Resumo do que aconteceu enquanto você dormia']],
+[[hook,us,'0|k|brainstorming|||','1|s|builder check|ND|se for projeto|','1|v|Aprovação do design|||',...plan],sdd,['0|f|progress.md|||Linhas “Ruling”: o que, por quê e custo do erro'],[...fin,...end]]]];
+const HN='No Claude Code, a ferramenta Skill recusa a maioria das skills do pstack: o agente lê o arquivo SKILL.md e segue. Bugbot, automações e agentes na nuvem não existem ali; o que depende deles é pulado ou adaptado.';
+let z=0,y=1,hz=1,fl='';
+const parse=x=>{const a=x.split('|');return{d:+a[0],t:a[1],n:a[2],m:a[3],i:a[4],o:a[5]}};
+function flow(){
+ const cnt=i=>{const u={};C[z][i].flat().map(parse).forEach(e=>{if(e.t)e.n.split(/ ou | e | \+ /).forEach(n=>(u[e.t==='c'?'k':e.t]??=new Set).add(n.replace('/','')))});return t=>u[t]?.size||0};
+ $('sys').innerHTML=L.map((l,i)=>{const c=cnt(i),w=(t,a,b)=>c(t)+' '+(c(t)===1?a:b);return`<button aria-pressed="${i===y}" data-i="${i}"><strong>${l[0]}</strong><span>${w('k','skill','skills')}, ${w('p','playbook','playbooks')}, ${w('s','tipo de subagente','tipos de subagente')}</span></button>`}).join('');
+ $('filt').innerHTML=[...Object.entries(T),['m','Modelo']].map(([t,n])=>`<button aria-pressed="${fl===t}" data-t="${t}"><span class="tag ${t}" aria-hidden="true">&nbsp;</span>${n}</button>`).join('');
+ $('harn').hidden=y!==1;$('note').hidden=y!==1;
+ $('harn').innerHTML=['Nomes no Cursor','Nomes no Claude Code'].map((n,i)=>`<button aria-pressed="${hz===i}" data-i="${i}">${n}</button>`).join('');
+ $('note').textContent=hz?HN:'Nomes completos dos modelos, como o pstack os escreve para o Cursor.';
+ $('flow').innerHTML=C[z][y].map((cs,j)=>{const e=S[z].l[y][j];return`<li><h3>${j+1}. ${e[1]}<small>Conduz: ${W[e[0]].toLowerCase()}</small></h3><div>${cs.map(parse).map(c=>{
+  const m=c.m&&M[c.m],mt=m&&(Array.isArray(m)?m[hz]:m),fixed=c.m[0]==='O'||c.m==='PAN';
+  return`<div class="call d${c.d} ${fl&&(fl==='m'?!c.m:c.t!==fl)?'dim':''}" style="--d:${c.d}">${c.t?`<span class="tag ${c.t}">${T[c.t]}</span>`:''}${c.t&&'ckpgf'.includes(c.t)?`<code>${c.n}</code>`:`<strong>${c.n}</strong>`}${c.i?`<span class="if">${c.i}</span>`:''}${m?`<span class="mod">Modelo: ${fixed?`<code>${mt}</code>`:mt}</span>`:''}${c.o?`<p>${c.o}</p>`:''}</div>`}).join('')}</div></li>`}).join('')}
+pick('scen2',S.map(x=>x.n),0,i=>{z=i;flow()});
+const on=(id,fn)=>$(id).onclick=e=>{const b=e.target.closest('button');if(b){const n=[...$(id).children].indexOf(b);fn(b);flow();$(id).children[n]?.focus()}};
+on('sys',b=>y=+b.dataset.i);on('filt',b=>fl=fl===b.dataset.t?'':b.dataset.t);on('harn',b=>hz=+b.dataset.i);flow();
+const tab=()=>{const b=location.hash==='#chamadas';$('v1').hidden=b;$('v2').hidden=!b;$('t1').setAttribute('aria-selected',!b);$('t2').setAttribute('aria-selected',b)};
+$('t1').onclick=()=>{location.hash='comparar';tab();scrollTo(0,0)};$('t2').onclick=()=>{location.hash='chamadas';tab();scrollTo(0,0)};
+addEventListener('hashchange',tab);tab();
+$('inst').innerHTML=I.map((x,i)=>`<div><h3>${L[i][0]}</h3><pre>${x[0]}</pre><button data-c="${i}">Copiar</button><p>${x[1]}</p></div>`).join('');
+$('inst').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{await navigator.clipboard.writeText(I[b.dataset.c][0]);b.textContent='Copiado'}catch{b.textContent='Selecione o texto acima'}setTimeout(()=>b.textContent='Copiar',1800)};
+}</script>
+</body></html>
